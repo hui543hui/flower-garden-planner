@@ -39,6 +39,12 @@ button{border:0;border-radius:9px;padding:11px 15px;background:#9575b8;color:whi
 .cycle-choice-box.show{display:block}
 .cycle-choice-box label{display:block;color:#49305f;margin:0 0 7px;font-size:13px;font-weight:bold}
 .cycle-choice-box select{background:#fff;color:#49305f;border:1px solid #d8c5e8}
+.cycle-choice-columns{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);gap:14px;align-items:start}
+.cycle-choice-divider{background:#ded9e3;align-self:stretch;min-height:92px}
+.cycle-choice-column{min-width:0}
+.cycle-choice-column>label{margin:0 0 7px}
+.cycle-choice-column .cycle-choice-note{min-height:40px}
+@media(max-width:480px){.cycle-choice-columns{gap:9px}.cycle-choice-column>label{font-size:12px}.cycle-choice-box select{padding:10px 7px;font-size:13px}}
 .cycle-choice-note{font-size:12px;line-height:1.7;color:#877e8f;margin:9px 0 0}
 .current-week-picker{display:none;margin:10px 0 0;padding:0;background:transparent;border:0;border-radius:0}
 .current-week-picker.show{display:block}
@@ -131,7 +137,6 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <button class="purple-action" onclick="clearInventory()">清除寶寶庫存</button>
 <div id="inventorySummary"></div>
 <div class="summary-line" id="inventoryStats"></div>
-
 </section>
 
 <section>
@@ -152,29 +157,40 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <label class="daily-option"><input id="dailyDouble" type="checkbox" checked><span>全部刷雙倍寶寶 <span class="small">第 1、2 週以金色計算，第 3、4 週以紫色計算</span></span></label>
 <label class="daily-option"><input id="dailyReturn" type="checkbox"><span>全部刷回歸寶寶 <span class="small">第 1、2 週以紫色計算，第 3、4 週以藍色計算</span></span></label>
 <label class="daily-option"><input id="dailyExpired" type="checkbox"><span>全部刷過期寶寶 <span class="small">全部以金色計算</span></span></label>
-<label class="daily-option"><input id="dailyCurrentDouble" type="checkbox"><span>只有這期刷雙倍，之後刷過期</span></label>
+<label class="daily-option"><input id="dailyCurrentDouble" type="checkbox"><span>混合刷寶寶</span></label>
 </div>
 <div id="cycleChoiceBox" class="cycle-choice-box">
-<label for="cycleBabyType">這期雙倍寶寶選擇</label>
-<select id="cycleBabyType"><option value="current">現在的</option><option value="return">回歸的</option></select>
-
- <p id="cycleChoiceNote" class="cycle-choice-note"></p>
-<div id="currentWeekPicker" class="current-week-picker">
-<strong>選擇目前的週期</strong>
-<div class="current-week-buttons" id="currentWeekButtons">
-<button type="button" data-week="1">第一週</button>
-<button type="button" data-week="2">第二週</button>
-<button type="button" data-week="3">第三週</button>
-<button type="button" data-week="4">第四週</button>
-<button type="button" data-week="5">第五週</button>
+<div class="cycle-choice-columns">
+ <div class="cycle-choice-column">
+  <label for="cycleBabyType">這期寶寶選擇</label>
+  <select id="cycleBabyType"><option value="current">現在的</option><option value="return">回歸的</option><option value="expired">過期的</option></select>
+  <p id="cycleChoiceNote" class="cycle-choice-note"></p>
+ </div>
+ <div class="cycle-choice-divider" aria-hidden="true"></div>
+ <div class="cycle-choice-column">
+  <label for="nextCycleBabyType">下期寶寶選擇</label>
+  <select id="nextCycleBabyType">
+   <option value="new">新雙倍寶寶</option>
+   <option value="return">回歸的</option>
+   <option value="expired">過期的</option>
+  </select>
+ </div>
 </div>
-<p class="small">當期第 1、2 週以金色計算，第 3、4、5 週以紫色計算；之後皆以金色計算</p>
+<div id="currentWeekPicker" class="current-week-picker">
+ <strong>選擇目前的週期</strong>
+ <div class="current-week-buttons" id="currentWeekButtons">
+  <button type="button" data-week="1">第一週</button>
+  <button type="button" data-week="2">第二週</button>
+  <button type="button" data-week="3">第三週</button>
+  <button type="button" data-week="4">第四週</button>
+  <button type="button" data-week="5">第五週</button>
+ </div>
+ <p class="small">當期第 1、2 週以金色雙倍 8 幣計算，第 3、4、5 週以紫色雙倍 6 幣計算；當期結束後依下期設定計算</p>
 </div>
 </div>
 <div class="summary-line" id="dailyStats"></div>
 </div>
 </section>
-
 <section>
 <h2>🔮 未來抓寶寶設定</h2>
 <label>預估情境</label>
@@ -206,7 +222,7 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <button class="purple-action" onclick="resetData()">清除所有資料</button>
 </section>
 </main>
-<footer>我的花園世界 🌸 第二十四版・新增這期雙倍寶寶選擇計算</footer>
+<footer>我的花園世界 🌸 第二十六版・混合刷寶寶週期調整</footer>
 <script>
 const $=id=>document.getElementById(id);
 function goalMax(id){return id==="goal9999"||id==="goal5999"||id==="goalVase999"?1:id==="goal3999"?3:Infinity;}
@@ -217,6 +233,7 @@ let inventory={gold:{double:0,expired:0},purple:{double:0,expired:0},blue:{doubl
 let dailyCatchDate="",dailyCatchCount=0;
 let currentDoubleWeek=1;
 let currentCycleBabyType="current";
+let nextCycleBabyType="return";
 
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function refreshCatchDay(){if(dailyCatchDate!==today()){dailyCatchDate=today();dailyCatchCount=0}}
@@ -229,6 +246,7 @@ function save(){
  values.dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":($("dailyReturn").checked?"return":"double"));
  values.currentDoubleWeek=currentDoubleWeek;
  values.cycleBabyType=currentCycleBabyType;
+ values.nextCycleBabyType=nextCycleBabyType;
  localStorage.setItem("gardenPlannerV5",JSON.stringify({values,inventory,dailyCatchDate,dailyCatchCount}));
 }
 function legacyInventory(batches){
@@ -248,8 +266,10 @@ function load(){
   $("includeSeal").checked=!!d.values?.includeSeal;
   const savedDailyMode=d.values?.dailyMode||"double";
   currentDoubleWeek=Math.min(5,Math.max(1,Number(d.values?.currentDoubleWeek)||1));
-  currentCycleBabyType=d.values?.cycleBabyType==="return"?"return":"current";
+  currentCycleBabyType=["current","return","expired"].includes(d.values?.cycleBabyType)?d.values.cycleBabyType:"current";
+  nextCycleBabyType=["new","return","expired"].includes(d.values?.nextCycleBabyType)?d.values.nextCycleBabyType:"return";
   $("cycleBabyType").value=currentCycleBabyType;
+  $("nextCycleBabyType").value=nextCycleBabyType;
   $("dailyExpired").checked=savedDailyMode==="expired";
   $("dailyCurrentDouble").checked=savedDailyMode==="currentDouble";
   $("dailyReturn").checked=savedDailyMode==="return";
@@ -302,28 +322,53 @@ function goals(){
  $("remainingResult").textContent="還差 "+left.toLocaleString()+" 幣；每天平均需要 "+(days>0?(left/days).toFixed(1):"—")+" 幣";
  forecast();
 }
-function calculateCurrentCycleSelfCoins(days,status,startWeek,cycleType="current"){
+function cycleLength(type){return 4;}
+function cycleCoin(type,week){
+ if(type==="expired")return 4;
+ if(type==="return")return week<=2?6:4;
+ return week<=2?8:6;
+}
+function currentCycleLength(currentType,nextType){
+ // 只有「這期現在的＋下期過期的」採用五週當期；其他組合當期皆為四週。
+ return currentType==="current"&&nextType==="expired"?5:4;
+}
+function calculateMixedCycleCoins(days,status,currentType,currentStartWeek,nextType){
  const d=new Date();d.setHours(12,0,0,0);
- const isReturn=cycleType==="return";
- let week=Math.min(isReturn?4:5,Math.max(1,Number(startWeek)||1));
- let doubleCoins=0,returnCoins=0,expiredCoins=0,doubleDays=0,expiredDays=0;
- // 從明天開始計算，因此當天不列入；每逢星期一進入下一週。
+ const currentLength=currentCycleLength(currentType,nextType);
+ let week=Math.min(currentLength,Math.max(1,Number(currentStartWeek)||1));
+ let phase="current",nextWeek=1;
+ let doubleCoins=0,returnCoins=0,expiredCoins=0;
  for(let i=1;i<=days;i++){
   d.setDate(d.getDate()+1);
-  if(d.getDay()===1)week++;
-  if(isReturn){
-   if(week<=2){returnCoins+=status*6;doubleDays++;}
-   else if(week<=4){returnCoins+=status*4;doubleDays++;}
-   else{expiredCoins+=status*4;expiredDays++;}
-  }else if(week<=5){
-   doubleDays++;
-   doubleCoins+=status*(week<=2?8:6);
-  }else{
-   expiredDays++;
-   expiredCoins+=status*4;
+  if(d.getDay()===1){
+   if(phase==="current"){
+    week++;
+    if(week>currentLength){phase="next";nextWeek=1;}
+   }else{
+    nextWeek++;
+    if(nextWeek>4)nextWeek=1;
+   }
   }
+  const type=phase==="current"?currentType:nextType;
+  const activeWeek=phase==="current"?week:nextWeek;
+  const coins=cycleCoin(type,activeWeek)*status;
+  if(type==="return")returnCoins+=coins;
+  else if(type==="expired")expiredCoins+=coins;
+  else doubleCoins+=coins;
  }
- return {doubleCoins,returnCoins,expiredCoins,doubleDays,expiredDays};
+ return {doubleCoins,returnCoins,expiredCoins};
+}
+function updateCycleOptions(){
+ const next=$("nextCycleBabyType");
+ const forbidden=currentCycleBabyType==="current"?"new":currentCycleBabyType;
+ Array.from(next.options).forEach(option=>{
+  const unavailable=option.value===forbidden;
+  option.hidden=unavailable;option.disabled=unavailable;
+ });
+ if(next.value===forbidden)next.value=currentCycleBabyType==="current"?"return":"new";
+ nextCycleBabyType=next.value;
+ $("cycleChoiceNote").textContent=currentCycleBabyType==="return"?"第 1、2 週紫色雙倍 6 幣；第 3、4 週藍色雙倍 4 幣":(currentCycleBabyType==="expired"?"整個四週週期皆以金色過期 4 幣計算":"");
+ $("currentWeekPicker").classList.toggle("show",currentCycleBabyType==="current"&&nextCycleBabyType==="expired");
 }
 
 function daily(){
@@ -336,10 +381,13 @@ function daily(){
  const d=new Date();d.setHours(12,0,0,0);
  let selectedCoins=0;
  const dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":($("dailyReturn").checked?"return":"double"));
+ if(dailyMode==="currentDouble")updateCycleOptions();
  let doubleCoins=0,returnCoins=0,expiredCoins=0;
  if(dailyMode==="currentDouble"){
-  const startWeek=currentCycleBabyType==="return"?(Number($("activityWeek").value)||1):currentDoubleWeek;
-  const result=calculateCurrentCycleSelfCoins(days,status,startWeek,currentCycleBabyType);
+  updateCycleOptions();
+  const specialFiveWeek=currentCycleBabyType==="current"&&nextCycleBabyType==="expired";
+  const startWeek=specialFiveWeek?currentDoubleWeek:(Number($("activityWeek").value)||1);
+  const result=calculateMixedCycleCoins(days,status,currentCycleBabyType,startWeek,nextCycleBabyType);
   doubleCoins=result.doubleCoins;returnCoins=result.returnCoins;expiredCoins=result.expiredCoins;
  }else{
   for(let i=1;i<=days;i++){
@@ -355,10 +403,7 @@ function daily(){
  }
  const isSpecialCycle=dailyMode==="currentDouble";
  $("cycleChoiceBox").classList.toggle("show",isSpecialCycle);
- $("currentWeekPicker").classList.toggle("show",isSpecialCycle&&currentCycleBabyType==="current");
- $("cycleChoiceNote").textContent=currentCycleBabyType==="return"
-  ?"第 1、2 週紫色雙倍 6 幣；第 3、4 週藍色雙倍 4 幣"
-  :"";
+ if(isSpecialCycle)updateCycleOptions();
  updateCurrentWeekButtons();
  $("dailyStats").innerHTML="寶寶總數：<strong>"+totalBabies.toLocaleString()+" 隻</strong>｜雙倍收益：<strong>"+doubleCoins.toLocaleString()+" 幣</strong>｜回歸收益：<strong>"+returnCoins.toLocaleString()+" 幣</strong>｜過期收益：<strong>"+expiredCoins.toLocaleString()+" 幣</strong>";
 }
@@ -386,13 +431,14 @@ function forecast(){
   const perBaby=mode==="expired"?4:(week<=2?8:6);
   caughtCoins+=4*perBaby;
  }
- // 每日自有花靈刷出的寶寶，依目前選擇的過期／雙倍方式估算
  const dailyCount=Number($("flowerStatus").value)||0;
  const dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":($("dailyReturn").checked?"return":"double"));
  let selfCoins=0;
  if(dailyMode==="currentDouble"){
-  const cycleStartWeek=currentCycleBabyType==="return"?(Number($("activityWeek").value)||1):currentDoubleWeek;
-  const selfResult=calculateCurrentCycleSelfCoins(days,dailyCount,cycleStartWeek,currentCycleBabyType);
+  updateCycleOptions();
+  const specialFiveWeek=currentCycleBabyType==="current"&&nextCycleBabyType==="expired";
+  const cycleStartWeek=specialFiveWeek?currentDoubleWeek:(Number($("activityWeek").value)||1);
+  const selfResult=calculateMixedCycleCoins(days,dailyCount,currentCycleBabyType,cycleStartWeek,nextCycleBabyType);
   selfCoins=selfResult.doubleCoins+selfResult.returnCoins+selfResult.expiredCoins;
  }else{
   let selfWeek=Number($("activityWeek").value)||1;
@@ -418,9 +464,8 @@ function forecast(){
  const current=num("currentCoins"),goal=num("goal9999")*9999+num("goal5999")*5999+num("goal3999")*3999+num("goalVase999")*999+num("otherGoal");
  const includeInventory=$("includeInventory").checked;
  const countedInventory=includeInventory?inventoryCoins:0;
- // 密令以「下一輪第 1 週星期一」作為完整 28 天週期的起點；若目前正是第 1 週星期一，則從今天起算。
  const todayForSeal=new Date();
- const weekdayIndexFromMonday=(todayForSeal.getDay()+6)%7; // 星期一為 0，星期日為 6
+ const weekdayIndexFromMonday=(todayForSeal.getDay()+6)%7;
  const weekForSeal=Number($("activityWeek").value)||1;
  const elapsedInCycle=(weekForSeal-1)*7+weekdayIndexFromMonday;
  const daysUntilCycleStart=elapsedInCycle===0?0:28-elapsedInCycle;
@@ -470,8 +515,10 @@ function importData(e){
   $("includeSeal").checked=!!d.values.includeSeal;
   const importedDailyMode=d.values.dailyMode||"double";
   currentDoubleWeek=Math.min(5,Math.max(1,Number(d.values.currentDoubleWeek)||1));
-  currentCycleBabyType=d.values.cycleBabyType==="return"?"return":"current";
+  currentCycleBabyType=["current","return","expired"].includes(d.values.cycleBabyType)?d.values.cycleBabyType:"current";
+  nextCycleBabyType=["new","return","expired"].includes(d.values.nextCycleBabyType)?d.values.nextCycleBabyType:"return";
   $("cycleBabyType").value=currentCycleBabyType;
+  $("nextCycleBabyType").value=nextCycleBabyType;
   $("dailyExpired").checked=importedDailyMode==="expired";
   $("dailyCurrentDouble").checked=importedDailyMode==="currentDouble";
   $("dailyReturn").checked=importedDailyMode==="return";
@@ -488,7 +535,6 @@ function resetData(){
  ["gardenPlannerV5","gardenPlannerV4","gardenPlannerV3","gardenPlannerV2","gardenPlanner","gardenBabies"].forEach(k=>localStorage.removeItem(k));
  location.reload();
 }
-// 所有會影響預估的欄位都共用同一套即時更新流程
 function updateAll(){
  goals();
  save();
@@ -510,7 +556,12 @@ $("includeInventory").addEventListener("change",()=>{forecast();save()});
 $("includeSeal").addEventListener("change",()=>{forecast();save()});
 $("flowerStatus").addEventListener("change",updateAll);
 $("cycleBabyType").addEventListener("change",()=>{
- currentCycleBabyType=$("cycleBabyType").value==="return"?"return":"current";
+ currentCycleBabyType=$("cycleBabyType").value;
+ updateCycleOptions();
+ updateAll();
+});
+$("nextCycleBabyType").addEventListener("change",()=>{
+ nextCycleBabyType=$("nextCycleBabyType").value;
  updateAll();
 });
 ["dailyDouble","dailyReturn","dailyExpired","dailyCurrentDouble"].forEach(id=>$(id).addEventListener("change",()=>{
@@ -521,8 +572,6 @@ $("cycleBabyType").addEventListener("change",()=>{
  }
  updateAll();
 }));
-
-// 寶寶數量輸入時，即時同步到倉庫並更新收益與達標結果
 ["goldDouble","goldExpired","purpleDouble","purpleExpired","blueDouble","blueExpired"]
 .forEach(id=>$(id).addEventListener("input",()=>{
  const next={};
