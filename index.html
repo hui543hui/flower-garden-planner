@@ -35,12 +35,12 @@ button{border:0;border-radius:9px;padding:11px 15px;background:#9575b8;color:whi
 .daily-option{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:14px;line-height:1.6}
 .daily-option input{width:auto;flex:0 0 auto;margin:4px 0 0}
 .daily-option .small{display:inline;font-size:12px;color:#877e8f;line-height:1.6}
-.cycle-choice-box{display:none;margin:10px 0 4px;padding:12px;background:#68418a;border:1px solid #563472;border-radius:10px;color:#fff}
+.cycle-choice-box{display:none;margin:10px 0 4px;padding:12px;background:#faf8fc;border:1px solid #eee5f4;border-radius:10px;color:#49305f}
 .cycle-choice-box.show{display:block}
-.cycle-choice-box label{color:#fff;margin:0 0 7px;font-size:13px;font-weight:bold}
+.cycle-choice-box label{display:block;color:#49305f;margin:0 0 7px;font-size:13px;font-weight:bold}
 .cycle-choice-box select{background:#fff;color:#49305f;border:1px solid #d8c5e8}
-.cycle-choice-note{font-size:12px;line-height:1.7;color:#f0e7f7;margin:9px 0 0}
-.current-week-picker{display:none;margin:10px 0 4px;padding:12px;background:#faf8fc;border:1px solid #eee5f4;border-radius:10px}
+.cycle-choice-note{font-size:12px;line-height:1.7;color:#877e8f;margin:9px 0 0}
+.current-week-picker{display:none;margin:10px 0 0;padding:0;background:transparent;border:0;border-radius:0}
 .current-week-picker.show{display:block}
 .current-week-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
 .current-week-buttons button{margin:0;padding:9px 3px;background:#eee7f4;color:#674a82;font-size:13px}
@@ -131,6 +131,7 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <button class="purple-action" onclick="clearInventory()">清除寶寶庫存</button>
 <div id="inventorySummary"></div>
 <div class="summary-line" id="inventoryStats"></div>
+
 </section>
 
 <section>
@@ -156,8 +157,8 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <div id="cycleChoiceBox" class="cycle-choice-box">
 <label for="cycleBabyType">這期雙倍寶寶選擇</label>
 <select id="cycleBabyType"><option value="current">現在的</option><option value="return">回歸的</option></select>
-<p id="cycleChoiceNote" class="cycle-choice-note">現在的：第 1、2 週金色雙倍 8 幣；第 3、4、5 週紫色雙倍 6 幣；第五週結束後以金色過期 4 幣計算。</p>
-</div>
+
+ <p id="cycleChoiceNote" class="cycle-choice-note"></p>
 <div id="currentWeekPicker" class="current-week-picker">
 <strong>選擇目前的週期</strong>
 <div class="current-week-buttons" id="currentWeekButtons">
@@ -169,11 +170,12 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 </div>
 <p class="small">當期第 1、2 週以金色計算，第 3、4、5 週以紫色計算；之後皆以金色計算</p>
 </div>
+</div>
 <div class="summary-line" id="dailyStats"></div>
 </div>
 </section>
 
- <section>
+<section>
 <h2>🔮 未來抓寶寶設定</h2>
 <label>預估情境</label>
 <select id="forecastMode">
@@ -323,6 +325,7 @@ function calculateCurrentCycleSelfCoins(days,status,startWeek,cycleType="current
  }
  return {doubleCoins,returnCoins,expiredCoins,doubleDays,expiredDays};
 }
+
 function daily(){
  const status=Number($("flowerStatus").value);
  $("dailyDetails").style.display=status===0?"none":"block";
@@ -354,12 +357,11 @@ function daily(){
  $("cycleChoiceBox").classList.toggle("show",isSpecialCycle);
  $("currentWeekPicker").classList.toggle("show",isSpecialCycle&&currentCycleBabyType==="current");
  $("cycleChoiceNote").textContent=currentCycleBabyType==="return"
-  ?"回歸的：第 1、2 週紫色雙倍 6 幣；第 3、4 週藍色雙倍 4 幣；第四週結束後以金色過期 4 幣計算。週次依上方「目前花靈活動第幾週」及星期位置推算。"
-  :"現在的：第 1、2 週金色雙倍 8 幣；第 3、4、5 週紫色雙倍 6 幣；第五週結束後以金色過期 4 幣計算。";
+  ?"第 1、2 週紫色雙倍 6 幣；第 3、4 週藍色雙倍 4 幣"
+  :"";
  updateCurrentWeekButtons();
  $("dailyStats").innerHTML="寶寶總數：<strong>"+totalBabies.toLocaleString()+" 隻</strong>｜雙倍收益：<strong>"+doubleCoins.toLocaleString()+" 幣</strong>｜回歸收益：<strong>"+returnCoins.toLocaleString()+" 幣</strong>｜過期收益：<strong>"+expiredCoins.toLocaleString()+" 幣</strong>";
 }
-
 function render(){
  let rows="<table><tr><th>顏色</th><th>雙倍</th><th>過期寶寶</th><th>預估收益</th></tr>";
  let count=0,active=0,expired=0;
@@ -384,7 +386,7 @@ function forecast(){
   const perBaby=mode==="expired"?4:(week<=2?8:6);
   caughtCoins+=4*perBaby;
  }
- // 每日自有花靈刷出的寶寶，依目前選擇的模式估算
+ // 每日自有花靈刷出的寶寶，依目前選擇的過期／雙倍方式估算
  const dailyCount=Number($("flowerStatus").value)||0;
  const dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":($("dailyReturn").checked?"return":"double"));
  let selfCoins=0;
