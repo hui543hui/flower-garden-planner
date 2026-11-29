@@ -35,6 +35,11 @@ button{border:0;border-radius:9px;padding:11px 15px;background:#9575b8;color:whi
 .daily-option{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:14px;line-height:1.6}
 .daily-option input{width:auto;flex:0 0 auto;margin:4px 0 0}
 .daily-option .small{display:inline;font-size:12px;color:#877e8f;line-height:1.6}
+.cycle-choice-box{display:none;margin:10px 0 4px;padding:12px;background:#68418a;border:1px solid #563472;border-radius:10px;color:#fff}
+.cycle-choice-box.show{display:block}
+.cycle-choice-box label{color:#fff;margin:0 0 7px;font-size:13px;font-weight:bold}
+.cycle-choice-box select{background:#fff;color:#49305f;border:1px solid #d8c5e8}
+.cycle-choice-note{font-size:12px;line-height:1.7;color:#f0e7f7;margin:9px 0 0}
 .current-week-picker{display:none;margin:10px 0 4px;padding:12px;background:#faf8fc;border:1px solid #eee5f4;border-radius:10px}
 .current-week-picker.show{display:block}
 .current-week-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
@@ -148,6 +153,11 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <label class="daily-option"><input id="dailyExpired" type="checkbox"><span>全部刷過期寶寶 <span class="small">全部以金色計算</span></span></label>
 <label class="daily-option"><input id="dailyCurrentDouble" type="checkbox"><span>只有這期刷雙倍，之後刷過期</span></label>
 </div>
+<div id="cycleChoiceBox" class="cycle-choice-box">
+<label for="cycleBabyType">這期雙倍寶寶選擇</label>
+<select id="cycleBabyType"><option value="current">現在的</option><option value="return">回歸的</option></select>
+<p id="cycleChoiceNote" class="cycle-choice-note">現在的：第 1、2 週金色雙倍 8 幣；第 3、4、5 週紫色雙倍 6 幣；第五週結束後以金色過期 4 幣計算。</p>
+</div>
 <div id="currentWeekPicker" class="current-week-picker">
 <strong>選擇目前的週期</strong>
 <div class="current-week-buttons" id="currentWeekButtons">
@@ -194,7 +204,7 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <button class="purple-action" onclick="resetData()">清除所有資料</button>
 </section>
 </main>
-<footer>我的花園世界 🌸 第二十三版・新增回歸寶寶</footer>
+<footer>我的花園世界 🌸 第二十四版・新增這期雙倍寶寶選擇計算</footer>
 <script>
 const $=id=>document.getElementById(id);
 function goalMax(id){return id==="goal9999"||id==="goal5999"||id==="goalVase999"?1:id==="goal3999"?3:Infinity;}
@@ -204,6 +214,7 @@ const colors={gold:{name:"金色",base:4},purple:{name:"紫色",base:3},blue:{na
 let inventory={gold:{double:0,expired:0},purple:{double:0,expired:0},blue:{double:0,expired:0}};
 let dailyCatchDate="",dailyCatchCount=0;
 let currentDoubleWeek=1;
+let currentCycleBabyType="current";
 
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function refreshCatchDay(){if(dailyCatchDate!==today()){dailyCatchDate=today();dailyCatchCount=0}}
@@ -215,6 +226,7 @@ function save(){
  values.includeSeal=$("includeSeal").checked;
  values.dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":($("dailyReturn").checked?"return":"double"));
  values.currentDoubleWeek=currentDoubleWeek;
+ values.cycleBabyType=currentCycleBabyType;
  localStorage.setItem("gardenPlannerV5",JSON.stringify({values,inventory,dailyCatchDate,dailyCatchCount}));
 }
 function legacyInventory(batches){
@@ -234,6 +246,8 @@ function load(){
   $("includeSeal").checked=!!d.values?.includeSeal;
   const savedDailyMode=d.values?.dailyMode||"double";
   currentDoubleWeek=Math.min(5,Math.max(1,Number(d.values?.currentDoubleWeek)||1));
+  currentCycleBabyType=d.values?.cycleBabyType==="return"?"return":"current";
+  $("cycleBabyType").value=currentCycleBabyType;
   $("dailyExpired").checked=savedDailyMode==="expired";
   $("dailyCurrentDouble").checked=savedDailyMode==="currentDouble";
   $("dailyReturn").checked=savedDailyMode==="return";
@@ -286,15 +300,20 @@ function goals(){
  $("remainingResult").textContent="還差 "+left.toLocaleString()+" 幣；每天平均需要 "+(days>0?(left/days).toFixed(1):"—")+" 幣";
  forecast();
 }
-function calculateCurrentCycleSelfCoins(days,status,startWeek){
+function calculateCurrentCycleSelfCoins(days,status,startWeek,cycleType="current"){
  const d=new Date();d.setHours(12,0,0,0);
- let week=Math.min(5,Math.max(1,Number(startWeek)||1));
- let doubleCoins=0,expiredCoins=0,doubleDays=0,expiredDays=0;
+ const isReturn=cycleType==="return";
+ let week=Math.min(isReturn?4:5,Math.max(1,Number(startWeek)||1));
+ let doubleCoins=0,returnCoins=0,expiredCoins=0,doubleDays=0,expiredDays=0;
  // 從明天開始計算，因此當天不列入；每逢星期一進入下一週。
  for(let i=1;i<=days;i++){
   d.setDate(d.getDate()+1);
   if(d.getDay()===1)week++;
-  if(week<=5){
+  if(isReturn){
+   if(week<=2){returnCoins+=status*6;doubleDays++;}
+   else if(week<=4){returnCoins+=status*4;doubleDays++;}
+   else{expiredCoins+=status*4;expiredDays++;}
+  }else if(week<=5){
    doubleDays++;
    doubleCoins+=status*(week<=2?8:6);
   }else{
@@ -302,7 +321,7 @@ function calculateCurrentCycleSelfCoins(days,status,startWeek){
    expiredCoins+=status*4;
   }
  }
- return {doubleCoins,expiredCoins,doubleDays,expiredDays};
+ return {doubleCoins,returnCoins,expiredCoins,doubleDays,expiredDays};
 }
 function daily(){
  const status=Number($("flowerStatus").value);
@@ -316,8 +335,9 @@ function daily(){
  const dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":($("dailyReturn").checked?"return":"double"));
  let doubleCoins=0,returnCoins=0,expiredCoins=0;
  if(dailyMode==="currentDouble"){
-  const result=calculateCurrentCycleSelfCoins(days,status,currentDoubleWeek);
-  doubleCoins=result.doubleCoins;expiredCoins=result.expiredCoins;
+  const startWeek=currentCycleBabyType==="return"?(Number($("activityWeek").value)||1):currentDoubleWeek;
+  const result=calculateCurrentCycleSelfCoins(days,status,startWeek,currentCycleBabyType);
+  doubleCoins=result.doubleCoins;returnCoins=result.returnCoins;expiredCoins=result.expiredCoins;
  }else{
   for(let i=1;i<=days;i++){
    d.setDate(d.getDate()+1);
@@ -330,7 +350,12 @@ function daily(){
   returnCoins=dailyMode==="return"?selectedCoins:0;
   expiredCoins=dailyMode==="expired"?selectedCoins:0;
  }
- $("currentWeekPicker").classList.toggle("show",dailyMode==="currentDouble");
+ const isSpecialCycle=dailyMode==="currentDouble";
+ $("cycleChoiceBox").classList.toggle("show",isSpecialCycle);
+ $("currentWeekPicker").classList.toggle("show",isSpecialCycle&&currentCycleBabyType==="current");
+ $("cycleChoiceNote").textContent=currentCycleBabyType==="return"
+  ?"回歸的：第 1、2 週紫色雙倍 6 幣；第 3、4 週藍色雙倍 4 幣；第四週結束後以金色過期 4 幣計算。週次依上方「目前花靈活動第幾週」及星期位置推算。"
+  :"現在的：第 1、2 週金色雙倍 8 幣；第 3、4、5 週紫色雙倍 6 幣；第五週結束後以金色過期 4 幣計算。";
  updateCurrentWeekButtons();
  $("dailyStats").innerHTML="寶寶總數：<strong>"+totalBabies.toLocaleString()+" 隻</strong>｜雙倍收益：<strong>"+doubleCoins.toLocaleString()+" 幣</strong>｜回歸收益：<strong>"+returnCoins.toLocaleString()+" 幣</strong>｜過期收益：<strong>"+expiredCoins.toLocaleString()+" 幣</strong>";
 }
@@ -359,13 +384,14 @@ function forecast(){
   const perBaby=mode==="expired"?4:(week<=2?8:6);
   caughtCoins+=4*perBaby;
  }
- // 每日自有花靈刷出的寶寶，依目前選擇的過期／雙倍方式估算
+ // 每日自有花靈刷出的寶寶，依目前選擇的模式估算
  const dailyCount=Number($("flowerStatus").value)||0;
  const dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":($("dailyReturn").checked?"return":"double"));
  let selfCoins=0;
  if(dailyMode==="currentDouble"){
-  const selfResult=calculateCurrentCycleSelfCoins(days,dailyCount,currentDoubleWeek);
-  selfCoins=selfResult.doubleCoins+selfResult.expiredCoins;
+  const cycleStartWeek=currentCycleBabyType==="return"?(Number($("activityWeek").value)||1):currentDoubleWeek;
+  const selfResult=calculateCurrentCycleSelfCoins(days,dailyCount,cycleStartWeek,currentCycleBabyType);
+  selfCoins=selfResult.doubleCoins+selfResult.returnCoins+selfResult.expiredCoins;
  }else{
   let selfWeek=Number($("activityWeek").value)||1;
   const selfDate=new Date();selfDate.setHours(12,0,0,0);
@@ -442,6 +468,8 @@ function importData(e){
   $("includeSeal").checked=!!d.values.includeSeal;
   const importedDailyMode=d.values.dailyMode||"double";
   currentDoubleWeek=Math.min(5,Math.max(1,Number(d.values.currentDoubleWeek)||1));
+  currentCycleBabyType=d.values.cycleBabyType==="return"?"return":"current";
+  $("cycleBabyType").value=currentCycleBabyType;
   $("dailyExpired").checked=importedDailyMode==="expired";
   $("dailyCurrentDouble").checked=importedDailyMode==="currentDouble";
   $("dailyReturn").checked=importedDailyMode==="return";
@@ -479,6 +507,10 @@ document.querySelectorAll("#currentWeekButtons button").forEach(button=>button.a
 $("includeInventory").addEventListener("change",()=>{forecast();save()});
 $("includeSeal").addEventListener("change",()=>{forecast();save()});
 $("flowerStatus").addEventListener("change",updateAll);
+$("cycleBabyType").addEventListener("change",()=>{
+ currentCycleBabyType=$("cycleBabyType").value==="return"?"return":"current";
+ updateAll();
+});
 ["dailyDouble","dailyReturn","dailyExpired","dailyCurrentDouble"].forEach(id=>$(id).addEventListener("change",()=>{
  if($(id).checked){
   ["dailyDouble","dailyReturn","dailyExpired","dailyCurrentDouble"].forEach(other=>{if(other!==id)$(other).checked=false});
