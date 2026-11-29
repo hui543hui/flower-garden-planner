@@ -144,6 +144,7 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <div class="daily-options">
 <div class="daily-count-box">每日可刷<strong id="dailyCount">0</strong></div>
 <label class="daily-option"><input id="dailyDouble" type="checkbox" checked><span>全部刷雙倍寶寶 <span class="small">第 1、2 週以金色計算，第 3、4 週以紫色計算</span></span></label>
+<label class="daily-option"><input id="dailyReturn" type="checkbox"><span>全部刷回歸寶寶 <span class="small">第 1、2 週以紫色計算，第 3、4 週以藍色計算</span></span></label>
 <label class="daily-option"><input id="dailyExpired" type="checkbox"><span>全部刷過期寶寶 <span class="small">全部以金色計算</span></span></label>
 <label class="daily-option"><input id="dailyCurrentDouble" type="checkbox"><span>只有這期刷雙倍，之後刷過期</span></label>
 </div>
@@ -162,7 +163,7 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 </div>
 </section>
 
-<section>
+ <section>
 <h2>🔮 未來抓寶寶設定</h2>
 <label>預估情境</label>
 <select id="forecastMode">
@@ -193,7 +194,7 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <button class="purple-action" onclick="resetData()">清除所有資料</button>
 </section>
 </main>
-<footer>我的花園世界 🌸 第二十二版・每日刷寶寶排版微調</footer>
+<footer>我的花園世界 🌸 第二十三版・新增回歸寶寶</footer>
 <script>
 const $=id=>document.getElementById(id);
 function goalMax(id){return id==="goal9999"||id==="goal5999"||id==="goalVase999"?1:id==="goal3999"?3:Infinity;}
@@ -212,7 +213,7 @@ function save(){
  const values={};ids.forEach(id=>values[id]=$(id).value);
  values.includeInventory=$("includeInventory").checked;
  values.includeSeal=$("includeSeal").checked;
- values.dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":"double");
+ values.dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":($("dailyReturn").checked?"return":"double"));
  values.currentDoubleWeek=currentDoubleWeek;
  localStorage.setItem("gardenPlannerV5",JSON.stringify({values,inventory,dailyCatchDate,dailyCatchCount}));
 }
@@ -235,7 +236,8 @@ function load(){
   currentDoubleWeek=Math.min(5,Math.max(1,Number(d.values?.currentDoubleWeek)||1));
   $("dailyExpired").checked=savedDailyMode==="expired";
   $("dailyCurrentDouble").checked=savedDailyMode==="currentDouble";
-  $("dailyDouble").checked=savedDailyMode!=="expired"&&savedDailyMode!=="currentDouble";
+  $("dailyReturn").checked=savedDailyMode==="return";
+  $("dailyDouble").checked=savedDailyMode!=="expired"&&savedDailyMode!=="currentDouble"&&savedDailyMode!=="return";
   if(d.inventory)inventory=normalizeInventory(d.inventory);
   dailyCatchDate=d.dailyCatchDate||today();dailyCatchCount=Number(d.dailyCatchCount)||0;
  }else{
@@ -311,8 +313,8 @@ function daily(){
  let week=Number($("activityWeek").value)||1;
  const d=new Date();d.setHours(12,0,0,0);
  let selectedCoins=0;
- const dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":"double");
- let doubleCoins=0,expiredCoins=0;
+ const dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":($("dailyReturn").checked?"return":"double"));
+ let doubleCoins=0,returnCoins=0,expiredCoins=0;
  if(dailyMode==="currentDouble"){
   const result=calculateCurrentCycleSelfCoins(days,status,currentDoubleWeek);
   doubleCoins=result.doubleCoins;expiredCoins=result.expiredCoins;
@@ -320,15 +322,19 @@ function daily(){
   for(let i=1;i<=days;i++){
    d.setDate(d.getDate()+1);
    if(d.getDay()===1)week=week%4+1;
-   selectedCoins+=status*(dailyMode==="expired"?4:(week<=2?8:6));
+   if(dailyMode==="expired")selectedCoins+=status*4;
+   else if(dailyMode==="return")selectedCoins+=status*(week<=2?6:4);
+   else selectedCoins+=status*(week<=2?8:6);
   }
   doubleCoins=dailyMode==="double"?selectedCoins:0;
+  returnCoins=dailyMode==="return"?selectedCoins:0;
   expiredCoins=dailyMode==="expired"?selectedCoins:0;
  }
  $("currentWeekPicker").classList.toggle("show",dailyMode==="currentDouble");
  updateCurrentWeekButtons();
- $("dailyStats").innerHTML="寶寶總數：<strong>"+totalBabies.toLocaleString()+" 隻</strong>｜雙倍收益：<strong>"+doubleCoins.toLocaleString()+" 幣</strong>｜過期收益：<strong>"+expiredCoins.toLocaleString()+" 幣</strong>";
+ $("dailyStats").innerHTML="寶寶總數：<strong>"+totalBabies.toLocaleString()+" 隻</strong>｜雙倍收益：<strong>"+doubleCoins.toLocaleString()+" 幣</strong>｜回歸收益：<strong>"+returnCoins.toLocaleString()+" 幣</strong>｜過期收益：<strong>"+expiredCoins.toLocaleString()+" 幣</strong>";
 }
+
 function render(){
  let rows="<table><tr><th>顏色</th><th>雙倍</th><th>過期寶寶</th><th>預估收益</th></tr>";
  let count=0,active=0,expired=0;
@@ -355,7 +361,7 @@ function forecast(){
  }
  // 每日自有花靈刷出的寶寶，依目前選擇的過期／雙倍方式估算
  const dailyCount=Number($("flowerStatus").value)||0;
- const dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":"double");
+ const dailyMode=$("dailyExpired").checked?"expired":($("dailyCurrentDouble").checked?"currentDouble":($("dailyReturn").checked?"return":"double"));
  let selfCoins=0;
  if(dailyMode==="currentDouble"){
   const selfResult=calculateCurrentCycleSelfCoins(days,dailyCount,currentDoubleWeek);
@@ -366,7 +372,7 @@ function forecast(){
   for(let i=1;i<=days;i++){
    selfDate.setDate(selfDate.getDate()+1);
    if(selfDate.getDay()===1)selfWeek=selfWeek%4+1;
-   const perBaby=dailyMode==="expired"?4:(selfWeek<=2?8:6);
+   const perBaby=dailyMode==="expired"?4:(dailyMode==="return"?(selfWeek<=2?6:4):(selfWeek<=2?8:6));
    selfCoins+=dailyCount*perBaby;
   }
  }
@@ -438,7 +444,8 @@ function importData(e){
   currentDoubleWeek=Math.min(5,Math.max(1,Number(d.values.currentDoubleWeek)||1));
   $("dailyExpired").checked=importedDailyMode==="expired";
   $("dailyCurrentDouble").checked=importedDailyMode==="currentDouble";
-  $("dailyDouble").checked=importedDailyMode!=="expired"&&importedDailyMode!=="currentDouble";
+  $("dailyReturn").checked=importedDailyMode==="return";
+  $("dailyDouble").checked=importedDailyMode!=="expired"&&importedDailyMode!=="currentDouble"&&importedDailyMode!=="return";
   if(d.inventory)inventory=normalizeInventory(d.inventory);
   else inventory=legacyInventory([...(d.selfBatches||d.batches||[]),...(d.caughtBatches||[])]);
   dailyCatchDate=d.dailyCatchDate||today();dailyCatchCount=Number(d.dailyCatchCount)||0;
@@ -472,10 +479,10 @@ document.querySelectorAll("#currentWeekButtons button").forEach(button=>button.a
 $("includeInventory").addEventListener("change",()=>{forecast();save()});
 $("includeSeal").addEventListener("change",()=>{forecast();save()});
 $("flowerStatus").addEventListener("change",updateAll);
-["dailyDouble","dailyExpired","dailyCurrentDouble"].forEach(id=>$(id).addEventListener("change",()=>{
+["dailyDouble","dailyReturn","dailyExpired","dailyCurrentDouble"].forEach(id=>$(id).addEventListener("change",()=>{
  if($(id).checked){
-  ["dailyDouble","dailyExpired","dailyCurrentDouble"].forEach(other=>{if(other!==id)$(other).checked=false});
- }else if(!["dailyDouble","dailyExpired","dailyCurrentDouble"].some(other=>$(other).checked)){
+  ["dailyDouble","dailyReturn","dailyExpired","dailyCurrentDouble"].forEach(other=>{if(other!==id)$(other).checked=false});
+ }else if(!["dailyDouble","dailyReturn","dailyExpired","dailyCurrentDouble"].some(other=>$(other).checked)){
   $("dailyDouble").checked=true;
  }
  updateAll();
