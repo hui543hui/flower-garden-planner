@@ -1,3 +1,6 @@
+**第 1 段／共 3 段**
+
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -185,20 +188,21 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <div class="summary-line" id="dailyStats"></div>
 </div>
 </section>
-
 <section>
 <h2>🔮 未來抓寶寶設定</h2>
 <label>預估情境</label>
 <select id="forecastMode">
 <option value="double">全部抓雙倍寶寶</option>
 <option value="expired">全部抓過期寶寶</option>
+<option value="none">不抓寶寶</option>
 </select>
-<p class="small">雙倍花靈第 1、2 週以金色計算，第 3、4 週以紫色計算；<br>過期花靈以金色計算。</p>
+<p class="small">雙倍花靈第 1、2 週以雙倍金色8幣計算，第 3、4 週以雙倍紫色6幣計算；<br>過期花靈以金色4幣計算。</p>
 <div class="summary-line" id="futureCatchStats"></div>
 </section>
 
 <section>
- <h2>🏆 最終收益預估</h2>
+<h2>🏆 最終收益預估</h2>
+<p class="small">以下預估自明天開始計算，不包含今天</p>
 <label class="option-check"><input id="includeInventory" type="checkbox">加入庫存寶寶</label>
 <label class="option-check"><input id="includeSeal" type="checkbox">加入密令（僅算完整週期）</label>
 <div class="summary-line" id="forecastStats"></div>
@@ -208,8 +212,6 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px}
 <div class="summary-box full"><div class="forecast-result-heading">預估結果</div><strong id="forecastResult">尚未計算</strong><p class="disclaimer">本預估結果僅供參考，實際收益及遊戲內容請以遊戲內公告與實際情況為準。</p></div>
 </div>
 </section>
-
-
 
 <section>
 <h2>💾 資料備份</h2>
@@ -422,15 +424,17 @@ function render(){
  daily();goals();
 }
 function forecast(){
- const days=num("shopDays"),count=days*4,mode=$("forecastMode").value;
+ const days=num("shopDays"),mode=$("forecastMode").value,count=mode==="none"?0:days*4;
  let week=Number($("activityWeek").value)||1;
  const d=new Date();d.setHours(12,0,0,0);
  let caughtCoins=0;
- for(let i=1;i<=days;i++){
-  d.setDate(d.getDate()+1);
-  if(d.getDay()===1)week=week%4+1;
-  const perBaby=mode==="expired"?4:(week<=2?8:6);
-  caughtCoins+=4*perBaby;
+ if(mode!=="none"){
+  for(let i=1;i<=days;i++){
+   d.setDate(d.getDate()+1);
+   if(d.getDay()===1)week=week%4+1;
+   const perBaby=mode==="expired"?4:(week<=2?8:6);
+   caughtCoins+=4*perBaby;
+  }
  }
  // 每日自有花靈刷出的寶寶，依目前選擇的過期／雙倍方式估算
  const dailyCount=Number($("flowerStatus").value)||0;
